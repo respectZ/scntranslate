@@ -1,0 +1,37 @@
+# =============================================================================
+# scntranslate glossary
+# Copy to glossary.yaml (or any path referenced in config.yaml) and edit.
+# The LLM receives only entries whose source text appears in the current batch.
+# =============================================================================
+
+# ── Character Names ───────────────────────────────────────────────────────────
+# Each character maps the Japanese name (key) to the English name (en).
+# The optional note field is included in the LLM prompt as context.
+characters:
+  咲來:
+    en: Saki
+    note: "female protagonist, 17"
+
+  瞬:
+    en: Shun
+    note: "male protagonist, 18"
+
+  綾峯 依吹:
+    en: Ayamine Ibuki
+    note: "main character, student"
+
+# ── Terminology ──────────────────────────────────────────────────────────────
+# Keep the translation of key terms consistent across all lines.
+# Use the note field to document decisions (honorifics, loanwords, etc.).
+terms:
+  センパイ:
+    en: senpai
+    note: "keep as honorific"
+
+  先輩:
+    en: senpai
+    note: "same as センパイ — keep consistent"
+
+  萌え:
+    en: moe
+    note: "cultural term, keep as-is"

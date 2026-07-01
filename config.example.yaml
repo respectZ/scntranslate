@@ -1,0 +1,89 @@
+# =============================================================================
+# scntranslate configuration
+# Copy this file to config.yaml and adjust for your setup.
+# Only llm.model is required — everything else has sensible defaults.
+# =============================================================================
+
+# ── LLM Configuration ─────────────────────────────────────────────────────────
+llm:
+  # Base URL for the OpenAI-compatible API endpoint.
+  # Common local LLM options:
+  #   Ollama:          http://localhost:11434/v1
+  #   LM Studio:       http://localhost:1234/v1
+  #   vLLM:            http://localhost:8000/v1
+  #   llama.cpp:       http://localhost:8080/v1
+  baseURL: http://localhost:11434/v1
+
+  # Model name as recognized by your LLM server.
+  # Run "ollama list" or equivalent to see available models.
+  model: qwen2.5:14b
+
+  # API key for the endpoint. Use "ollama" (the default) for local Ollama.
+  # For cloud providers, use ${LLM_API_KEY} and set it in your .env file.
+  apiKey: ollama
+
+  # Maximum number of concurrent requests sent to the LLM.
+  # Higher values = faster translation, but may overwhelm smaller models.
+  # Range: 1-64, default: 4
+  concurrency: 4
+
+  # Per-request timeout in milliseconds. Default: 120000 (2 minutes).
+  # Increase if your model takes a long time to process large batches.
+  requestTimeoutMs: 120000
+
+  # Number of retry attempts when the LLM returns an error.
+  # Retried on: HTTP 429 (rate limit), HTTP 5xx, and network errors.
+  # Range: 0-10, default: 3
+  maxRetries: 3
+
+  # Temperature for LLM generation (0 = deterministic, 2 = creative).
+  # Lower values produce more consistent translations.
+  # Range: 0.0-2.0, default: 0.3
+  temperature: 0.3
+
+# ── Translation Settings ──────────────────────────────────────────────────────
+translation:
+  # Source language code. Default: ja (Japanese)
+  source: ja
+
+  # Target language code. Default: en (English)
+  target: en
+
+  # Number of strings sent to the LLM per request.
+  # Larger batches reduce API round-trips but increase prompt size.
+  # Range: 1-50, default: 15
+  batchSize: 15
+
+  # When true, strings without CJK characters are skipped entirely.
+  # The original text is kept as-is (no LLM call, no cache entry).
+  # Default: true
+  skipIfNoCJK: true
+
+  # Strategy for handling LLM response errors within a batch:
+  #   retry-skip-abort  — retry up to maxRetries times, then skip failing
+  #                        batch (keep original text) and continue. If all
+  #                        retries are exhausted for every batch, abort.
+  # Default: retry-skip-abort
+  retryPolicy: retry-skip-abort
+
+# ── File Paths ────────────────────────────────────────────────────────────────
+paths:
+  # Directory for translated .scn output files. Default: out
+  outputDir: out
+
+  # Directory for the translation cache (SQLite database).
+  # Saved translations are reused on subsequent runs.
+  # Default: .scntranslate
+  cacheDir: .scntranslate
+
+# ── Glossary (optional) ───────────────────────────────────────────────────────
+# Point to a glossary YAML file for consistent character names and terminology.
+# See glossary.example.yaml for the expected format.
+# glossary:
+#   file: glossary.yaml
+
+# ── Custom System Prompt (optional) ───────────────────────────────────────────
+# Override the default system prompt sent to the LLM.
+# The bundled prompt is at src/prompt/default-system.txt.
+# prompts:
+#   systemFile: prompts/custom-system.txt
