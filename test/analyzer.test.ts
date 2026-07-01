@@ -44,8 +44,8 @@ function buildTestExtract(
     version: 3,
     unk1: 0,
     unk2: 0,
-    strOffPos: 0,
-    strDataPos: 0,
+    strOffPos: resOffPos,   // bytecode region ends at strOffPos (C# convention)
+    strDataPos: resOffPos,
     resOffPos,
     resLenPos: resOffPos + 8,
     resDataPos,
@@ -166,10 +166,10 @@ describe("analyzer (reorderToLogical + applyLogicalOrder)", () => {
 
     const { logical, indexMap } = reorderToLogical(extract);
 
-    // Only 2 valid references (99 was skipped)
-    expect(logical.length).toBe(2);
-    expect(indexMap).toEqual([2, 1]);
-    expect(logical).toEqual(["C", "B"]);
+    // Only 2 valid references (99 was skipped); ID 0 appended (unreferenced)
+    expect(logical.length).toBe(3);
+    expect(indexMap).toEqual([2, 1, 0]);
+    expect(logical).toEqual(["C", "B", "A"]);
 
     // Warning was emitted
     expect(warnSpy).toHaveBeenCalledWith(
@@ -226,8 +226,8 @@ describe("analyzer (reorderToLogical + applyLogicalOrder)", () => {
 
     const { logical, indexMap } = reorderToLogical(extract);
 
-    expect(logical).toEqual(["d", "a", "c"]);
-    expect(indexMap).toEqual([3, 0, 2]);
+    expect(logical).toEqual(["d", "a", "c", "b"]);
+    expect(indexMap).toEqual([3, 0, 2, 1]);
   });
 
   // ── Opcode 0x18: 4-byte LE ID ───────────────────────────────────
@@ -262,43 +262,44 @@ describe("analyzer (reorderToLogical + applyLogicalOrder)", () => {
 
     const { logical, indexMap } = reorderToLogical(extract);
 
-    expect(indexMap).toEqual([4, 2, 1, 3]);
-    expect(logical).toEqual(["four", "two", "one", "three"]);
+    expect(indexMap).toEqual([4, 2, 1, 3, 0]);
+    expect(logical).toEqual(["four", "two", "one", "three", "zero"]);
   });
 
-  // ── Unknown opcode: breaks gracefully ───────────────────────────
-  it("reorderToLogical: unknown opcode breaks with 5-consecutive guard", () => {
-    // After a few valid ops, insert 5 unknown bytes → should break
+  // ── Unknown opcode: each skipped by 1 byte (C# default) ────────
+  it("reorderToLogical: unknown opcodes skip 1 byte each, never break", () => {
+    // 5 unknown bytes → each skipped, then valid ID 1 found, ID 2 appended
     const bytecode = new Uint8Array([
       0x15, 0x00, // valid: ID 0
-      // 5 unknown bytes (unknown opcodes)
+      // 5 unknown bytes (opcode 0xff = unknown in C# → skip 1 byte each)
       0xff, 0xff, 0xff, 0xff, 0xff,
-      0x15, 0x01, // valid: ID 1 (should NOT be reached)
+      0x15, 0x01, // valid: ID 1 (reached after 5 byte-skips)
     ]);
     const extract = buildTestExtract(["A", "B", "C"], bytecode);
 
     const { logical, indexMap } = reorderToLogical(extract);
 
-    // Only ID 0 should be collected before the break
-    expect(indexMap).toEqual([0]);
-    expect(logical).toEqual(["A"]);
+    // Both IDs 0 and 1 collected; ID 2 appended (unreferenced)
+    expect(indexMap).toEqual([0, 1, 2]);
+    expect(logical).toEqual(["A", "B", "C"]);
   });
 
-  // ── Unknown opcodes less than 5: parser recovers ────────────────
-  it("reorderToLogical: recovers after <5 unknown opcodes", () => {
-    // 3 unknown bytes, then a valid opcode
+  // ── Unknown opcodes: each skipped, no break threshold ───────────
+  it("reorderToLogical: unknown opcodes skip 1 byte each, then recovers", () => {
+    // 3 unknown bytes → each skipped, then valid ID 1 found, ID 2 appended
     const bytecode = new Uint8Array([
       0x15, 0x00, // valid: ID 0
-      0xff, 0xff, 0xff, // 3 unknown (not enough to break)
-      0x15, 0x01, // valid: ID 1
+      0xff, 0xff, 0xff, // 3 unknown (each skips 1 byte)
+      0x15, 0x01, // valid: ID 1 (reached after byte-skips)
     ]);
     const extract = buildTestExtract(["A", "B", "C"], bytecode);
 
     const { logical, indexMap } = reorderToLogical(extract);
 
-    // Both IDs collected (parser recovered after unknown bytes)
-    expect(indexMap).toEqual([0, 1]);
-    expect(logical).toEqual(["A", "B"]);
+    // Both IDs collected (parser skips unknown bytes, never breaks);
+    // ID 2 appended (unreferenced)
+    expect(indexMap).toEqual([0, 1, 2]);
+    expect(logical).toEqual(["A", "B", "C"]);
   });
 
   // ── Count mismatch in applyLogicalOrder throws ─────────────────
