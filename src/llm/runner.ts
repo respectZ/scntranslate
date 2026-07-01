@@ -46,6 +46,7 @@ export interface RunOptions {
     sourceLang: string;
     targetLang: string;
     model: string;
+    systemPromptPath?: string | undefined;
   };
   /** Called after every batch with (completed, total). */
   onProgress?: (done: number, total: number) => void;
@@ -158,6 +159,7 @@ export async function runTranslation(
             opts.glossary,
             config.sourceLang,
             config.targetLang,
+            config.systemPromptPath,
           );
 
           const policyResult = await translateBatchWithPolicy(

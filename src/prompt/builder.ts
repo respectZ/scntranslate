@@ -37,6 +37,7 @@ export function buildBatchPrompt(
   glossary: Glossary | null | undefined,
   sourceLang: string = "Japanese",
   targetLang: string = "English",
+  systemPromptPath?: string,
 ): BuildBatchPromptResult {
   const relevant = selectRelevantEntries(
     glossary,
@@ -53,7 +54,7 @@ export function buildBatchPrompt(
   );
 
   // Load the system prompt template and fill placeholders
-  let system = loadSystemPrompt();
+  let system = loadSystemPrompt(systemPromptPath);
   system = system.replace(/\{source_language\}/g, sourceLang);
   system = system.replace(/\{target_language\}/g, targetLang);
   system = system.replace(/\{character_glossary\}/g, charSection);

@@ -96,6 +96,7 @@ export function register(program: Command): void {
             sourceLang: config.translation.source,
             targetLang: config.translation.target,
             model: config.llm.model,
+            systemPromptPath: config.prompts.systemFile,
           },
           onProgress: (done: number, _total: number) => {
             const currentStatus = cacheHandle.countByStatus();

@@ -45,6 +45,7 @@ async function processOneFile(
     sourceLang: string;
     targetLang: string;
     model: string;
+    systemPromptPath?: string | undefined;
   },
 ): Promise<FileResult> {
   // Read file
@@ -91,6 +92,9 @@ async function processOneFile(
       sourceLang: opts.sourceLang,
       targetLang: opts.targetLang,
       model: opts.model,
+      ...(opts.systemPromptPath
+        ? { systemPromptPath: opts.systemPromptPath }
+        : {}),
     },
     onProgress: (done: number, _total: number) => {
       // Progress is printed per-file by the caller after each file
@@ -262,6 +266,7 @@ export function register(program: Command): void {
                 sourceLang: config.translation.source,
                 targetLang: config.translation.target,
                 model: config.llm.model,
+                systemPromptPath: config.prompts.systemFile,
               },
             );
 
